@@ -1,0 +1,913 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Scoundrel • Solitaire Dungeon</title>
+<style>
+*{box-sizing:border-box}
+:root{color-scheme:dark;--gold:#d4b375;--line:#6b583c;--soft:#bcb4a4;--green:#97c5a0;--red:#ed9186;--card:min(14.3vw,23vh,285px);--small:min(9vw,14.3vh,170px);--gap:clamp(12px,1.35vw,30px);font:clamp(14px,.94vw,19px)/1.45 "Segoe UI",sans-serif}
+body{margin:0;color:#eee4d1;background:radial-gradient(ellipse at 50% 39%,#29302e,transparent 65%),linear-gradient(125deg,#141718,#101213 70%);min-height:100vh}
+body:before{content:"";position:fixed;inset:0;pointer-events:none;opacity:.13;background:repeating-linear-gradient(35deg,#bbb2 0 1px,transparent 1px 4px),repeating-linear-gradient(-35deg,#0006 0 1px,transparent 1px 4px)}
+header,nav,.row,.label,.heading,.choice,.tag,.summary{display:flex;align-items:center;gap:.6rem}
+header,.summary{justify-content:space-between}
+header{padding:0 3vw;height:clamp(64px,8.6vh,110px);background:linear-gradient(#191c1d,#111415);border-bottom:1px solid var(--line);box-shadow:0 4px 24px #0004}
+h1,h2,h3,p{margin:0}
+h1,h2,h3,.label,.tag,.primary,#avoid{font-family:Georgia,serif}
+h1,h3,.label,.tag,.primary,#avoid{text-transform:uppercase;letter-spacing:.105em}
+h1{font-size:clamp(22px,2.1vw,46px);font-weight:500;color:#edcf91;display:flex;align-items:center;gap:.45em}
+svg{width:1.26em;height:1.26em;fill:none;stroke:currentColor;stroke-width:1.65;stroke-linecap:round;stroke-linejoin:round;flex:none}
+h1 svg{width:1.32em;height:1.45em}
+button{font:inherit;color:inherit;background:none;border:none;padding:0;cursor:pointer;transition:transform .18s,color .18s,background .18s,box-shadow .18s}
+button:focus-visible{outline:2px solid #f9cf80;outline-offset:4px}
+button:disabled{cursor:default;color:#a19c91}
+nav button,.control,#avoid,.primary{display:inline-flex;align-items:center;justify-content:center;gap:.6em;border:1px solid #64553e;border-radius:6px;padding:.55em 1em;background:linear-gradient(#ffffff09,#0001);font-size:.92rem}
+nav svg,.label,nav button:hover,.control:hover,.heading,.close,.gold{color:var(--gold)}
+nav button:hover,.control:hover,#avoid:hover:enabled,.choice:hover:enabled{border-color:var(--gold);background-color:#cda15818}
+main{width:94%;max-width:1910px;margin:auto;position:relative}
+.status,.table,.lower{display:grid;align-items:center;gap:var(--gap)}
+.status{grid-template-columns:1fr 1.15fr 1fr;min-height:max(112px,15vh)}
+.heading{justify-content:center;gap:1.1rem}
+.heading:before,.heading:after{content:"";width:24%;height:1px;background:linear-gradient(90deg,transparent,#b5955b)}
+.heading:after{transform:rotate(180deg)}
+h2{font-size:2.05rem;line-height:1.2;font-weight:normal;letter-spacing:.04em}
+.center{text-align:center}
+.label,h3{font-size:.89rem;font-weight:normal;color:var(--gold)}
+#health{max-width:21rem}
+#health svg{color:#d45854;fill:#982e32}
+#hp{font:1.45rem Georgia}
+.muted,small{color:var(--soft)}
+.bar{margin-top:.45rem;border-radius:4px;border:1px solid #785248;background:#180e0d;padding:3px;position:relative}
+#fill{height:.7rem;background:linear-gradient(#cb534e,#902327);transition:width .28s}
+.bar:after{content:"";position:absolute;inset:3px;background:repeating-linear-gradient(90deg,transparent 0 calc(5% - 1px),#17090580 calc(5% - 1px) 5%)}
+#progress{justify-content:center;gap:0;min-height:.9rem;margin:.48rem auto 0;max-width:40vw}
+#progress span{flex:0 1 1.1rem;min-width:0;display:flex;justify-content:center}
+#progress i{width:50%;height:auto;aspect-ratio:1}
+i{display:inline-block;width:.55rem;height:.55rem;border:1px solid #ad935f;transform:rotate(45deg)}
+.done{background:var(--gold)}
+.green{color:var(--green)}.red{color:var(--red)}
+.table{grid-template-columns:1fr 4.35fr 1fr;align-items:start}
+.side{align-self:center;padding-bottom:2rem;text-align:center}
+.side .label{justify-content:center;margin-bottom:.9rem}
+img,.slot,.art{display:block;width:100%;aspect-ratio:822/1122;object-fit:contain;border-radius:5% / 3.66%}
+img{box-shadow:0 7px 15px #0008}
+.side img,#reference{width:min(92%,var(--card) * .82);margin:auto}
+#reference img{width:100%}
+#deck{box-shadow:0 2px #3e3021,0 4px #967a52,0 6px #392e20,0 8px #897350,0 10px #392e20,0 12px #766143,0 16px 22px #0009}
+#deck.empty,#discard.empty{filter:grayscale(.7);opacity:.35;box-shadow:none}
+.side p{margin-top:1.25rem;font-size:.91rem;color:var(--soft)}
+#cards{display:grid;grid-template-columns:repeat(4,minmax(0,var(--card)));justify-content:center;gap:1.12vw}
+.art,.slot{position:relative}
+.slot,.vacant{background:#06090842;border:1px dashed #8c79588c;display:grid;place-content:center;color:#998c73}
+.slot svg,.vacant svg{width:2.5rem;height:2.5rem;margin:auto;opacity:.65}
+.art:hover,.selected,#reference:hover,.mini:hover{transform:translateY(-6px);box-shadow:0 0 0 2px #e1be76,0 14px 22px #0007}
+.tag{justify-content:center;margin-top:.85rem;font-size:.8rem;letter-spacing:.09em}
+.tag b{font-size:1.18rem;font-weight:normal}
+.actions{display:grid;place-content:center;text-align:center;min-height:max(82px,11.2vh);gap:.4rem}
+#avoid{font-size:.85rem;color:#e9cb8d;border-color:#9a7b4b;background-color:#372d20;padding:.74em 1.65em;justify-self:center}
+#avoid:disabled{background:#1a1c1c;color:#aaa393;border-color:#514b42}
+#reason:empty{display:none}
+.lower{grid-template-columns:.78fr 1.43fr 1.47fr 1.65fr;align-items:stretch;gap:1vw;padding-bottom:1rem}
+.panel,dialog{background:linear-gradient(135deg,#212627,#15191b);border:1px solid #584e3d;border-radius:9px;box-shadow:inset 0 1px #ffffff08,0 6px 18px #0003}
+.panel{padding:1.15rem;min-width:0}
+.panel .label{margin-bottom:1rem}
+.panel:first-child .label{justify-content:center}
+#discard,.mini,.vacant{width:var(--small);flex:none;margin:auto}
+#gear{gap:1.1rem}
+#gear .mini,#gear .vacant{margin:0}
+#details{font-size:.87rem;color:var(--soft)}
+#details b{display:block;font:1.35rem Georgia;color:#eedaba;margin:.15rem 0 .8rem}
+.vacant{aspect-ratio:822/1122;border-radius:5% / 3.66%;gap:.45rem;font:1rem Georgia;text-align:center}
+#stack,#log{height:calc(var(--small) * 1.365);overflow:auto;scrollbar-width:thin;scrollbar-color:#675c48 transparent}
+#stack{display:flex;align-items:center;background:#080b0d40;border-radius:6px}
+#stack .mini{margin:0;position:relative}
+#stack .mini+.mini{margin-left:calc(var(--small) * -.68)}
+#stack .mini:hover,#stack .mini:focus{z-index:2;transform:none}
+#stack .mini:last-child{margin-right:auto}
+#stack .mini:last-child:after{content:"Latest";position:absolute;bottom:5%;left:10%;right:10%;padding:.12rem;background:#171916ed;border:1px solid #a48856;color:#edcf91;font-size:.8rem;border-radius:4px}
+#stack p{margin:auto;text-align:center;color:#aaa497;font-size:.9rem}
+#stack p svg{display:block;margin:0 auto .6rem;width:2rem;height:2rem;color:#877b65}
+#log{font-size:.87rem;color:#c7c2b6}
+#log p{border-left:2px solid #756349;padding-left:.7rem;margin:0 .4rem .65rem 0}
+#log p:first-child{color:#ecd29e;border-color:var(--gold)}
+dialog{color:inherit;width:min(94vw,38rem);max-height:92dvh;padding:2rem;box-shadow:0 20px 70px #000b}
+dialog::backdrop{background:#060808c9;backdrop-filter:blur(4px)}
+dialog[open]{animation:appear .18s ease-out}
+dialog h2{color:#ebcd91;margin-bottom:1rem;font-size:1.7rem}
+dialog h3{margin:1.3rem 0 .35rem}
+dialog p{color:#d1cabb;margin-bottom:1rem}
+.close{position:absolute;right:.8rem;top:.45rem;font-size:1.65rem;width:2rem}
+.preview{width:min(12rem,28vh);margin:0 auto 1.2rem}
+.zoom{width:auto;padding:0;border:none;background:none;overflow:hidden}
+.zoom img{max-height:90vh;width:auto;max-width:90vw}
+.choice{width:100%;justify-content:space-between;border:1px solid var(--line);padding:.8rem;border-radius:6px;margin:.6rem 0;text-align:left}
+.choice small{text-align:right;max-width:51%}
+.primary{background:linear-gradient(#e6ca91,#bc9659);color:#241d14;font-weight:bold;margin:.55rem}
+.primary:hover{filter:brightness(1.1)}
+.score{font:3rem Georgia;color:var(--gold)}
+.stats{margin:1rem auto;max-width:22rem}
+.stats .summary{padding:.45rem;border-bottom:1px solid #ffffff13}
+.busy main{pointer-events:none}
+@keyframes appear{from{opacity:0;transform:translateY(9px)}}
+@media(min-width:851px){
+ .status{min-height:max(92px,14vh)}
+ .actions{min-height:max(74px,10.4vh)}
+ .panel{padding:min(1.15rem,1.7vh) 1rem}
+ .panel .label{margin-bottom:min(1rem,1.5vh)}
+ .lower{padding-bottom:.6rem}
+}
+@media(min-width:851px) and (max-height:800px){
+ .panel{padding:.7rem}
+ .status{min-height:12.6vh}
+ .tag{margin-top:.45rem}
+ #avoid{padding:.52em 1.4em}
+ #details b{margin-bottom:.35rem}
+}
+@media(max-width:1100px){
+.panel{padding:.8rem}.lower{grid-template-columns:.85fr 1.55fr 1.3fr 1.6fr}.label,.tag{font-size:.77rem}.status{gap:2rem}#gear{gap:.65rem}
+}
+@media(max-width:850px){
+ #progress{width:38vw}
+:root{--small:14vw;--card:20vw}
+header{padding:0 2vw}nav button{font-size:0;padding:8px}nav svg{font-size:17px}
+.table{grid-template-columns:1fr 1fr}.side{display:flex;gap:1rem;justify-content:center;align-items:center;padding:0;flex-wrap:wrap}.side img,#reference{width:12vw;margin:0}.side .label,.side p{margin:0}
+#cards{grid-row:2;grid-column:1/-1}.lower{grid-template-columns:1fr 1.5fr;gap:12px}
+.status{gap:.75rem;grid-template-columns:1fr auto 1fr}h2{font-size:1.5rem}.heading:before,.heading:after{display:none}.tag{letter-spacing:0;gap:.2rem}.tag svg{display:none}
+}
+@media(max-width:540px){
+:root{--card:22vw;--small:19vw;font-size:13px}
+.status{grid-template-columns:1fr auto;padding:1rem 0;position:relative}
+.status:has(#progress span:nth-child(18)){padding-bottom:2rem}
+#progress:has(span:nth-child(18)){position:absolute;bottom:.5rem;left:0;right:0;width:100%;max-width:100%}
+.side{gap:.4rem}.side p{width:100%;font-size:.8rem}.side img,#reference{width:16vw}
+.lower{grid-template-columns:1fr 1.6fr}.panel{padding:.55rem}.panel .label{letter-spacing:.04em}.panel:nth-child(n+3){grid-column:1/-1}
+.tag{font-size:.68rem}.tag b{font-size:.95rem}#gear{gap:.4rem}#details{font-size:.76rem}#details b{font-size:1rem}
+}
+@media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+.mixer{display:grid;grid-template-columns:auto clamp(68px,6vw,110px) 4ch;gap:2px .55rem;align-items:center;margin-right:.6rem;font-size:.79rem;font-variant-numeric:tabular-nums}
+.mixer button{font:inherit;justify-content:flex-start;gap:.45rem;padding:2px 0;border:0;background:none;white-space:nowrap}
+.mixer button[aria-pressed="false"],.mixer button[aria-pressed="false"] svg{color:#aaa393}
+.mixer input{width:100%;accent-color:var(--gold);cursor:pointer;margin:0}
+.mixer output{text-align:right;color:var(--gold)}
+.mixer button[aria-pressed="false"]+input{opacity:.55}
+#audioStatus:not(:empty){position:fixed;top:5rem;right:3vw;z-index:10;padding:.65rem 1rem;background:#191c1d;color:var(--gold);border:1px solid var(--line);border-radius:6px;font-size:.9rem;pointer-events:none}
+@media(max-width:950px){
+ nav>button{font-size:0;padding:8px}nav>button svg{font-size:17px}
+}
+@media(max-width:630px){
+ header{flex-wrap:wrap;height:auto;min-height:64px;padding-block:8px;justify-content:center}
+ nav{gap:6px;flex-wrap:wrap;justify-content:center}
+ .mixer{margin:0;column-gap:.35rem}
+}
+</style>
+<header>
+<h1><svg viewBox="0 0 48 52" aria-hidden="true"><path d="M24 2 44 10v15Q42 39 24 50 6 39 4 25V10Z M24 7l15 6v12q-2 11-15 20Q11 36 9 25V13Z"/><path fill="currentColor" stroke="none" d="M24 10 28 18 25 31H23L20 18ZM15 27l9 3 9-3-2 5h-5l-2 9-2-9h-5Z"/></svg>Scoundrel</h1>
+<nav>
+<div class="mixer" role="group" aria-label="Audio controls">
+<button id="sound">Sound Effects</button>
+<input id="volume" type="range" min="0" max="100" value="50" aria-label="Sound effects volume">
+<output id="effectsLevel" for="volume"></output>
+<button id="music">Music</button>
+<input id="musicVolume" type="range" min="0" max="100" value="25" aria-label="Music volume">
+<output id="musicLevel" for="musicVolume"></output>
+</div>
+<button id="reset" aria-label="New Game" title="New Game" data-icon="reset">New Game</button><button id="rules" aria-label="Rules" title="Rules" data-icon="book">Rules</button><button id="full" aria-label="Fullscreen" title="Fullscreen" data-icon="full">Fullscreen</button></nav>
+</header>
+<div id="audioStatus" role="status"></div>
+<audio id="soundtrack" loop preload="none"></audio>
+<main>
+<section class="status">
+<div id="health"><div class="summary"><span class="label" data-icon="heart">Health</span><span><span id="hp"></span> <span class="muted">/ 20</span></span></div><div class="bar"><div id="fill"></div></div></div>
+<div class="center"><h2 class="heading" id="room"></h2><div class="row" id="progress"></div></div>
+</section>
+<section class="table">
+<div class="side"><div class="label" data-icon="deck">Dungeon</div><img id="deck" src="Scoundrel-Back.jpg" alt="Dungeon"><p><b id="left" class="gold"></b> cards remaining</p></div>
+<div id="cards"></div>
+<div class="side"><div class="label" data-icon="book">Reference</div><button id="reference" aria-label="Enlarge reference card"><img src="Scoundrel-Reference-Card.png" alt="Scoundrel quick reference"></button><p>Click to enlarge</p></div>
+</section>
+<div class="actions"><button id="avoid" data-icon="exit" aria-describedby="reason">Avoid Room</button><small id="reason"></small></div>
+<section class="lower">
+<div class="panel"><div class="label">Discard <span id="count"></span></div><img id="discard" src="Scoundrel-Back.jpg" alt="Discard pile"></div>
+<div class="panel"><div class="label" data-icon="weapon">Equipped weapon</div><div id="gear" class="row"></div></div>
+<div class="panel"><div class="label" data-icon="monster">Monsters slain <span id="kills"></span></div><div id="stack"></div></div>
+<div class="panel"><div class="label" data-icon="log">Gameplay log</div><div id="log" role="log" tabindex="0"></div></div>
+</section>
+</main>
+<dialog id="modal" aria-label="Scoundrel"></dialog>
+<template id="guide">
+<h2>How to play</h2>
+<p>Scoundrel · Zach Gage &amp; Kurt Bieg · v1.0, August 15, 2011</p>
+<p><a class="gold" href="https://www.youtube.com/watch?v=zyHcSe38Buw" target="_blank" rel="noopener noreferrer">Card artwork credit on YouTube</a> · Music by Resident4lien</p>
+<h3>Objective</h3>Start with 20 health and survive all 44 cards in the shuffled Dungeon. Select a card to preview your choices. Cancel or press Escape to reconsider.
+<h3>Card types and values</h3>Clubs and spades are monsters. Number cards use their printed values, J = 11, Q = 12, K = 13 and A = 14. Diamonds are weapons and hearts are potions, both from 2 to 10. Red face cards, red aces and jokers are excluded.
+<h3>Rooms</h3>Draw up to four cards. Resolve three in any order, one at a time. The fourth stays face up for the next room. Refill from the top of the Dungeon and reset your potion allowance. In a final room of fewer than four, resolve every card.
+<h3>Avoiding rooms</h3>Before resolving any card in a full room, you may send all four to the bottom in order and draw again. You lose no health. You cannot avoid consecutive rooms or a partial room.
+<h3>Weapons</h3>Resolving a diamond equips it. Discard your old weapon and every monster on it. You cannot set a weapon aside. Its damage stays constant until replaced.
+<h3>Health potions</h3>The first heart each room restores its value up to 20, even if you gain nothing at full health. Further hearts that room give no healing. All resolved hearts count toward the room and are discarded.
+<h3>Combat</h3>Fight barehanded to lose the monster’s full value and discard it without changing your weapon. With a legal weapon, lose the amount above its damage, minimum zero. A 5 against a jack costs 6 health. Against a 3 it costs nothing. Place the monster on the weapon.
+<h3>Weapon restrictions</h3>A fresh weapon can fight anything. Thereafter, each target must be equal to or below the latest monster slain with it. After a queen, you can fight a 6. Then another 6 or a 4 is legal, but a 9 is too high. Replacing the weapon removes the limit.
+<h3>Victory and defeat</h3>At zero health you fall immediately. To win, empty both the Dungeon and the room with health left.
+<h3>Scoring</h3>On defeat, subtract every undefeated monster’s value in the room and Dungeon from zero. On victory, score your health. If you finish at 20 with a potion as your last card, add that potion’s value.
+</template>
+<script>
+"use strict";
+const MAX=20, KEY='scoundrel-offline-v1';
+const $=id=>document.getElementById(id);
+const paths={
+ speaker:'M3 9h4l5-5v16l-5-5H3ZM16 8q4 4 0 8M19 5q7 7 0 14',
+ music:'M9 17V6l12-3v11M9 10l12-3M9 17a3.5 2.6 0 1 1-7 0 3.5 2.6 0 1 1 7 0M21 14a3.5 2.6 0 1 1-7 0 3.5 2.6 0 1 1 7 0',
+ muted:'M3 9h4l5-5v16l-5-5H3ZM16 9l6 6m0-6-6 6',
+ reset:'M3 11a9 9 0 1 1 2 7M3 4v7h7',
+ book:'M12 6Q7 3 2 5v14q5-2 10 1 5-3 10-1V5q-5-2-10 1v14',
+ full:'M3 9V3h6m6 0h6v6m0 6v6h-6m-6 0H3v-6',
+ exit:'M10 3H4v18h6M9 12h13l-5-5m5 5-5 5',
+ heart:'M12 21 3 12C-3 4 7 0 12 6 17 0 27 4 21 12Z',
+ deck:'M3 7l9-5 9 5-9 5ZM3 12l9 5 9-5M3 17l9 5 9-5',
+ potion:'M9 2h6v3H9ZM10 5v4a7 7 0 1 0 4 0V5M6 15q3-2 6 0t6 0M9 17l1 1',
+ weapon:'M7 14 17 3l5-1-1 5L10 17M4 12l8 8M8 16l-6 6m0-3 3 3',
+ monster:'M8 21v-4C-1 14 2 3 12 3s13 11 4 14v4ZM11 19v2m2-2v2M7 10l3 1-1 2H7ZM17 10l-3 1 1 2h2Z',
+ log:'M6 3h14v14a4 4 0 0 1-4 4H5a3 3 0 0 1-3-3v-2h11v2q0 3 3 3M6 16V3M10 8h6m-6 4h5'
+};
+const icon=name=>'<svg viewBox="0 0 24 24" aria-hidden="true"><path d="'+paths[name]+'"/></svg>';
+const types={Clubs:'monster',Spades:'monster',Diamonds:'weapon',Hearts:'potion'};
+const colors={monster:'red',weapon:'gold',potion:'green'};
+const ranks='2 3 4 5 6 7 8 9 10 J Q K A'.split(' ');
+const cards=Object.entries(types).flatMap(([suit,type])=>
+ ranks.slice(0,type==='monster'?13:9).map((rank,i)=>{
+  const id=suit+'-'+rank;
+  return {id,suit,type,rank,value:i+2,image:'Scoundrel-'+id+'.jpg'};
+ }));
+const catalog=new Map(cards.map(c=>[c.id,c]));
+function shuffle(deck){
+ for(let i=deck.length-1;i>0;i--){
+  const j=Math.floor(Math.random()*(i+1));
+  [deck[i],deck[j]]=[deck[j],deck[i]];
+ }
+ return deck;
+}
+let game,stats={played:0,wins:0,best:null};
+function note(message){game.history.unshift(message)}
+function start(deck=shuffle([...cards])){
+ game={deck,room:[],discard:[],weapon:null,slain:[],hp:MAX,number:0,avoided:0,
+ faced:0,over:false,history:[]};
+ enter(false);
+}
+function enter(skipped){
+ const g=game;
+ g.number++;g.skipped=skipped;g.used=false;g.resolved=0;
+ while(g.room.length<4 && g.deck.length)g.room.push(g.deck.shift());
+ g.goal=Math.min(3,g.room.length);
+ note('Entered Room '+g.number+'.');
+}
+function avoidReason(){
+ if(game.over)return 'Game over.';
+ if(game.resolved)return 'You have already faced this room.';
+ if(game.room.length<4)return 'You must finish the final room.';
+ if(game.skipped)return 'You cannot avoid two rooms in a row.';
+ return '';
+}
+function avoid(){
+ if(avoidReason())return false;
+ game.avoided++;game.deck.push(...game.room.splice(0));
+ note('Avoided Room '+game.number+'.');
+ enter(true);return true;
+}
+function limit(){return game.slain.at(-1)?.value??null}
+function armed(c){return !!game.weapon&&(limit()===null||c.value<=limit())}
+function damage(c,use){return Math.max(0,c.value-(use?game.weapon.value:0))}
+function heal(c){return game.used?0:Math.min(MAX-game.hp,c.value)}
+function fight(c,use){
+ const loss=damage(c,use);
+ game.hp=Math.max(0,game.hp-loss);
+ (use?game.slain:game.discard).push(c);
+ note('Defeated '+c.rank+' of '+c.suit+(use?' with weapon':' barehanded')+'. Took '+loss+' damage.');
+}
+function equip(c){
+ if(game.weapon)game.discard.push(game.weapon,...game.slain.splice(0));
+ game.weapon=c;
+ note('Equipped a weapon with '+c.value+' damage.');
+}
+function drink(c){
+ const gain=heal(c);
+ note(game.used?'Discarded potion. Already used one this room.':'Drank potion. Restored '+gain+' health.');
+ game.hp+=gain;game.used=true;game.discard.push(c);
+}
+function remaining(){return [...game.deck,...game.room].filter(c=>c.type==='monster')}
+function finish(c){
+ const g=game;
+ g.over=true;
+ g.score=g.hp?g.hp+(g.hp===MAX&&c.type==='potion'?c.value:0):
+ remaining().reduce((n,m)=>n-m.value,0);
+ stats.played++;
+ if(g.hp)stats.wins++;
+ stats.best=Math.max(stats.best??g.score,g.score);
+ note(g.hp?'Dungeon conquered!':'You have fallen.');
+}
+function resolveCard(id,action){
+ const g=game,c=g.room.find(x=>x.id===id);
+ if(g.over||!c)return false;
+ if(c.type==='monster'?!(action==='bare'||action==='armed'&&armed(c)):action!==c.type)return false;
+ if(!g.resolved)g.faced++;
+ g.room.splice(g.room.indexOf(c),1);g.resolved++;
+ if(c.type==='weapon')equip(c);
+ else if(c.type==='potion')drink(c);
+ else fight(c,action==='armed');
+ if(!g.hp||(!g.room.length&&!g.deck.length))finish(c);
+ else if(g.resolved===g.goal)enter(false);
+ return true;
+}
+// Check ownership after each move and replace saved card data with canonical definitions.
+function validate(g){
+ const all=[...g.room,...g.deck,...g.discard,...g.slain,...(g.weapon?[g.weapon]:[])];
+ if(all.length!==44||new Set(all).size!==44||all.some(c=>catalog.get(c.id)!==c)||
+ g.room.length>4||(!g.over&&(!g.room.length||g.hp<=0||g.resolved>=g.goal))||
+ g.hp<0||g.hp>MAX||!Array.isArray(g.history)||g.history.some(m=>typeof m!=='string')||
+ (g.weapon?g.weapon.type!=='weapon':g.slain.length>0)||
+ g.slain.some((c,i)=>c.type!=='monster'||i&&c.value>g.slain[i-1].value)||
+ ![g.hp,g.number,g.goal,g.resolved,g.avoided,g.faced].every(Number.isInteger))
+ throw Error('Invalid game state');
+}
+function save(){
+ validate(game);
+ try{localStorage.setItem(KEY,JSON.stringify({game,stats}))}catch{}
+}
+function load(){
+ try{
+  const data=JSON.parse(localStorage.getItem(KEY),(key,v)=>v?.id?catalog.get(v.id):v);
+  validate(data.game);
+  if(!Number.isInteger(data.stats.played)||!Number.isInteger(data.stats.wins)||
+    !(data.stats.best===null||Number.isInteger(data.stats.best)))return false;
+  stats=data.stats;game=data.game;return true;
+ }catch{return false}
+}
+// Sound cues share one output bus. No audio resources are created before a gesture.
+class AudioManager {
+ constructor(){
+  this.key='scoundrel-audio-v1';
+  this.enabled=true;
+  this.volume=50;
+  this.active=new Set();
+  this.last=new Map();
+  this.samples=new Map();
+  this.urls=new Map();
+  this.players=new Set();
+  this.timers=new Set();
+  this.media=false;
+  this.interacted=false;
+  try{
+   const p=JSON.parse(localStorage.getItem(this.key));
+   if(typeof p?.enabled==='boolean')this.enabled=p.enabled;
+   this.media=p?.media===true;
+   if(Number.isFinite(p?.volume))this.volume=Math.max(0,Math.min(100,p.volume));
+  }catch{}
+ }
+ configure(enabled,volume){
+  this.enabled=enabled;
+  this.volume=volume;
+  this.savePreferences();
+  if(enabled&&volume)this.unlock();
+  else this.stopAll();
+  for(const player of this.players)player.volume=volume/100;
+  if(this.ctx){
+   try{
+    this.master.gain.setTargetAtTime(enabled?volume/100:0,this.ctx.currentTime,.009);
+   }catch{}
+  }
+ }
+ savePreferences(){
+  const {enabled,volume,media}=this;
+  try{localStorage.setItem(this.key,JSON.stringify({enabled,volume,media}))}catch{}
+ }
+ unlock(){
+  this.interacted=true;
+  if(!this.enabled||!this.volume||this.media)return;
+  let ctx=this.ctx;
+  const fallback=()=>{
+   if(this.media||!this.enabled||!this.volume||this.ctx&&this.ctx!==ctx)return;
+   if(ctx&&this.ctx!==ctx&&ctx.state!=='closed')ctx.close().catch(()=>{});
+   this.switchMode(true);
+   this.play('equip');
+  };
+  try{
+   if(!ctx||ctx.state==='closed'){
+    this.ctx=null;
+    ctx=new (window.AudioContext||window.webkitAudioContext)();
+    this.setup(ctx);
+   }
+   if(ctx.state!=='running'){
+    ctx.resume().catch(fallback);
+    clearTimeout(this.resumeTimer);
+    this.resumeTimer=setTimeout(()=>{
+     if(this.ctx===ctx&&ctx.state==='suspended'&&!document.hidden)fallback();
+    },1200);
+   }
+  }catch{fallback()}
+ }
+ // Render the same cue patterns into short in-memory WAVs for media playback.
+ mediaURL(id){
+  if(this.urls.has(id))return this.urls.get(id);
+  const rate=24000,pcm=new Float32Array(rate*4);
+  let length=0;
+  const layer=noise=>(delay,from,to,len,level,rise=.004,mod=0)=>{
+   const offset=Math.floor(delay*rate),count=Math.floor(len*rate);
+   let phase=0,low=0;
+   length=Math.max(length,offset+count);
+   for(let i=0;i<count;i++){
+    const t=i/rate,hz=from*Math.pow(to/from,Math.min(1,t/(len*.72)));
+    const env=t<rise?t/rise:Math.exp(-8*(t-rise)/(len-rise));
+    let sample;
+    if(noise){
+     const prev=low;
+     low+=(Math.random()*2-1-low)*(1-Math.exp(-6.28*hz/rate));
+     sample=low-prev;
+    }else{
+     phase+=2*Math.PI*hz/rate;
+     sample=Math.sin(phase+mod/from*Math.exp(-15*t/len)*Math.sin(phase*1.413));
+    }
+    pcm[offset+i]+=sample*level*env;
+   }
+  };
+  this.pattern(id,layer(false),layer(true));
+  const data=new DataView(new ArrayBuffer(44+2*length));
+  const tag=(at,str)=>[...str].forEach((c,i)=>data.setUint8(at+i,c.charCodeAt(0)));
+  const word=(at,n)=>data.setUint16(at,n,true),long=(at,n)=>data.setUint32(at,n,true);
+  tag(0,'RIFF');long(4,36+length*2);tag(8,'WAVEfmt ');long(16,16);
+  word(20,1);word(22,1);long(24,rate);long(28,rate*2);word(32,2);word(34,16);
+  tag(36,'data');long(40,length*2);
+  for(let i=0;i<length;i++)data.setInt16(44+i*2,Math.tanh(pcm[i]*1.5)*19000,true);
+  const url=URL.createObjectURL(new Blob([data],{type:'audio/wav'}));
+  this.urls.set(id,url);
+  return url;
+ }
+ playMedia(id,delay){
+  if(delay){
+   const timer=setTimeout(()=>{
+    this.timers.delete(timer);
+    if(this.media&&this.enabled&&this.volume)this.playMedia(id,0);
+   },delay*1000);
+   this.timers.add(timer);return;
+  }
+  try{
+   if(this.players.size>=7){
+    const first=this.players.values().next().value;
+    first.pause();this.players.delete(first);
+   }
+   const player=new Audio(this.mediaURL(id));
+   this.players.add(player);
+   player.volume=this.volume/100;
+   player.preservesPitch=false;
+   player.playbackRate=.97+Math.random()*.06;
+   player.onended=()=>this.players.delete(player);
+   player.play().catch(e=>{
+    this.players.delete(player);
+    if(e.name!=='AbortError')this.notice('Playback failed. Check Firefox audio permissions.');
+   });
+  }catch{this.notice('Audio playback unavailable.')}
+ }
+ notice(message){
+  const el=$('audioStatus');
+  el.textContent=message;
+  clearTimeout(this.noticeTimer);
+  this.noticeTimer=setTimeout(()=>el.textContent='',4500);
+ }
+ stopAll(){
+  this.last.clear();
+  for(const timer of this.timers)clearTimeout(timer);
+  this.timers.clear();
+  for(const player of this.players)player.pause();
+  this.players.clear();
+  for(const voice of this.active)this.retire(voice);
+ }
+ switchMode(media){
+  this.stopAll();
+  this.media=media;
+  this.savePreferences();
+  if(media&&this.ctx){
+   const ctx=this.ctx;
+   this.ctx=null;
+   ctx.close().catch(()=>{});
+  }
+  this.notice(media?'Compatibility audio enabled':'Web Audio enabled');
+ }
+ setup(ctx){
+  const rate=ctx.sampleRate;
+  const noise=ctx.createBuffer(1,rate,rate);
+  const impulse=ctx.createBuffer(2,Math.floor(rate*.78),rate);
+  for(const buf of [noise,impulse]){
+   for(let ch=0;ch<buf.numberOfChannels;ch++){
+    const data=buf.getChannelData(ch);
+    for(let i=0;i<data.length;i++){
+     data[i]=(2*Math.random()-1)*(buf===noise?1:Math.pow(1-i/data.length,4));
+    }
+   }
+  }
+  const room=ctx.createConvolver(),wet=ctx.createGain();
+  room.buffer=impulse;wet.gain.value=.16;
+  const bus=ctx.createGain(),master=ctx.createGain(),guard=ctx.createDynamicsCompressor();
+  guard.threshold.value=-15;guard.knee.value=8;guard.ratio.value=12;
+  guard.attack.value=.003;guard.release.value=.14;
+  master.gain.value=this.enabled?this.volume/100:0;
+  bus.connect(guard);bus.connect(room).connect(wet).connect(guard);
+  guard.connect(master).connect(ctx.destination);
+  Object.assign(this,{ctx,bus,master,noise});
+ }
+ // Supply a decoded AudioBuffer for any cue to override its procedural voice.
+ setSample(id,buffer){if(buffer)this.samples.set(id,buffer);else this.samples.delete(id)}
+ retire(v){
+  this.active.delete(v);
+  const t=this.ctx.currentTime;
+  v.out.gain.setTargetAtTime(0,t,.005);
+  for(const node of v.sources)node.stop(t+.025);
+ }
+ play(id,delay=0){
+  const ctx=this.ctx;
+  if(!this.enabled||!this.volume||(!this.media&&(!ctx||ctx.state==='closed'))||
+     (this.media&&!this.interacted))return;
+  try{
+   const t=(this.media?performance.now()/1000:ctx.currentTime)+delay;
+   const gap={hover:.085,deal:.022,invalid:.23,select:.065}[id]??.05;
+   if(t-(this.last.get(id)??-1)<gap)return;
+   this.last.set(id,t);
+   if(this.media){this.playMedia(id,delay);return}
+   if(id==='hover'&&this.active.size>=5)return;
+   if(id==='shuffle')for(const v of this.active)this.retire(v);
+   if(this.active.size>=10)this.retire(this.active.values().next().value);
+   const out=ctx.createGain(),sources=new Set(),voice={out,sources};
+   const pitch=.965+Math.random()*.07;
+   out.gain.value=.83+Math.random()*.14;
+   out.connect(this.bus);
+   const start=(node,at,duration)=>{
+    sources.add(node);
+    node.onended=()=>{
+     sources.delete(node);
+     if(!sources.size){this.active.delete(voice);out.disconnect()}
+    };
+    node.start(at);
+    node.stop(at+duration);
+   };
+   const sample=this.samples.get(id);
+   if(sample){
+    const src=ctx.createBufferSource();
+    src.buffer=sample;src.playbackRate.value=pitch;
+    src.connect(out);start(src,t,sample.duration/pitch);
+   }else this.synthesize(id,t,pitch,out,start);
+   if(sources.size)this.active.add(voice);
+  }catch{
+   if(!this.media){this.switchMode(true);this.playMedia(id,delay)}
+  }
+ }
+ synthesize(id,t,pitch,out,start){
+  const ctx=this.ctx;
+  function envelope(at,len,level,rise){
+   const g=ctx.createGain();
+   g.gain.setValueAtTime(0,at);
+   g.gain.linearRampToValueAtTime(level,at+rise);
+   g.gain.exponentialRampToValueAtTime(.00001,at+len);
+   g.connect(out);return g;
+  }
+  // Ringing partials with optional transient frequency modulation.
+  function tone(d,hz,end,len,level,rise=.004,fm=0){
+   const at=t+d,osc=ctx.createOscillator();
+   osc.frequency.setValueAtTime(hz*pitch,at);
+   osc.frequency.exponentialRampToValueAtTime(end*pitch,at+len*.72);
+   if(fm){
+    const mod=ctx.createOscillator(),depth=ctx.createGain();
+    mod.frequency.value=hz*1.413*pitch;
+    depth.gain.setValueAtTime(fm,at);
+    depth.gain.exponentialRampToValueAtTime(.01,at+len*.4);
+    mod.connect(depth).connect(osc.frequency);start(mod,at,len);
+   }
+   osc.connect(envelope(at,len,level,rise));start(osc,at,len);
+  }
+  const brush=(d,from,to,len,level,rise=.009,q=.84)=>{
+   const at=t+d,src=ctx.createBufferSource(),filter=ctx.createBiquadFilter();
+   src.buffer=this.noise;src.loop=true;src.playbackRate.value=.8+Math.random()*.4;
+   filter.type='bandpass';filter.Q.value=q;
+   filter.frequency.setValueAtTime(from*pitch,at);
+   filter.frequency.exponentialRampToValueAtTime(to*pitch,at+len*.78);
+   src.connect(filter).connect(envelope(at,len,level,rise));start(src,at,len);
+  };
+  this.pattern(id,tone,brush);
+ }
+ pattern(id,tone,brush){
+  const knock=(d,f,v)=>{
+   tone(d,f,f*.51,.19,v,.003,45);
+   brush(d,940,250,.095,v*.86,.002);
+  };
+  const steel=(d,f,v)=>{
+   [1,2.73,4.18,6.31].forEach((r,i)=>tone(d,f*r,f*r*.997,.87-i*.13,v/(i+1),.002,110));
+  };
+  const strings=(d,f,v,len)=>{
+   [1,1.005,2.002,3.011,4.02].forEach((r,i)=>tone(d,f*r,f*r*.998,len/(1+i*.16),v/(1+i),.028,9));
+   brush(d,1500,440,.24,v*.35);
+  };
+  switch(id){
+   case 'shuffle':
+    for(let i=0;i<14;i++){
+     const d=i*.019+Math.random()*.006;
+     brush(d,1800+Math.random()*2300,700,.072,.065,.002);
+     tone(d,285+i*18,190,.047,.033);
+    }
+    knock(.278,208,.075);break;
+   case 'deal':
+    brush(0,3100,680,.155,.089,.018);knock(.083,225,.05);break;
+   case 'hover':
+    brush(0,1450,3300,.115,.061,.017);break;
+   case 'select':
+    brush(0,1100,3800,.135,.075);knock(.018,315,.068);break;
+   case 'discard':
+    brush(0,3100,330,.19,.13,.012);knock(.012,148,.084);break;
+   case 'equip':
+    brush(0,700,4800,.36,.14,.07,2);steel(.136,598,.071);knock(.154,164,.12);break;
+   case 'armed':
+    brush(0,490,3050,.225,.26,.062);brush(.105,4600,610,.19,.2,.003);
+    steel(.11,424,.084);knock(.11,118,.18);break;
+   case 'bare':
+    brush(0,335,900,.175,.19,.038);knock(.085,157,.24);
+    brush(.089,1560,240,.17,.24,.002);break;
+   case 'damage':
+    tone(0,108,43,.49,.22,.006,65);brush(0,510,110,.42,.29,.01);
+    knock(.155,95,.1);break;
+   case 'block':
+    steel(0,771,.061);steel(.034,516,.052);brush(0,3900,1400,.18,.098);break;
+   case 'drink':
+    tone(0,519,390,.09,.064,.003,180);
+    [0,.088,.21,.262].forEach((d,i)=>{
+     const f=[285,192,238,355][i];
+     tone(d+.038,f,f*2.34,.132,.086,.014,41);
+     brush(d+.038,603,1470,.123,.08,.02,3);
+    });
+    brush(.12,830,250,.39,.12,.075);break;
+   case 'avoid':
+    brush(0,1300,165,.47,.26,.069);
+    for(let i=0;i<4;i++)brush(.03*i,2300,490,.15,.084);
+    break;
+   case 'room':
+    brush(0,360,145,.86,.16,.13);knock(.01,116,.085);knock(.148,91,.062);
+    strings(.035,73.42,.046,1.24);break;
+   case 'invalid':
+    knock(0,173,.093);knock(.087,137,.082);break;
+   case 'victory':
+    [146.83,220,293.66,369.99,440].forEach((f,i)=>strings(.17*i,f,.095,2.35));
+    steel(.68,587.33,.035);break;
+   case 'defeat':
+    steel(0,147,.11);strings(.09,110,.086,2.2);strings(.48,73.42,.12,2.85);
+    brush(.25,440,90,1.78,.19,.21);break;
+  }
+ }
+}
+const audio=new AudioManager();
+function updateAudioControls(){
+ const b=$('sound'),slider=$('volume');
+ b.setAttribute('aria-pressed',audio.enabled);
+ b.title=(audio.enabled&&audio.volume?'Mute sound':'Enable sound')+' · Shift-click to switch audio mode';
+ b.innerHTML=icon(audio.enabled&&audio.volume?'speaker':'muted')+'Sound Effects';
+ $('effectsLevel').textContent=audio.volume+'%';
+ slider.value=audio.volume;
+ slider.title='Sound effects: '+audio.volume+'%';
+ slider.setAttribute('aria-valuetext',audio.volume+'%');
+}
+for(const event of ['pointerdown','keydown','click']){
+ document.addEventListener(event,()=>audio.unlock(),true);
+}
+$('sound').onclick=e=>{
+ if(e.shiftKey)audio.switchMode(!audio.media);
+ audio.configure(e.shiftKey||!audio.enabled||audio.volume===0,audio.volume||50);
+ updateAudioControls();
+ if(audio.enabled)audio.play('equip');
+};
+$('volume').oninput=e=>{
+ const volume=Number(e.target.value);
+ audio.configure(volume>0||audio.enabled,volume);
+ updateAudioControls();
+};
+$('volume').onchange=()=>audio.play('equip');
+updateAudioControls();
+
+// The page owns one track. Game resets and sound-effect mode changes leave it alone.
+function setupMusic(){
+ const track=$('soundtrack'),button=$('music'),slider=$('musicVolume');
+ const key='scoundrel-music-v1';
+ let enabled=true,volume=25,failed=false,request=0;
+ try{
+  const saved=JSON.parse(localStorage.getItem(key));
+  if(typeof saved?.enabled==='boolean')enabled=saved.enabled;
+  if(Number.isInteger(saved?.volume)&&saved.volume>=0&&saved.volume<=100)volume=saved.volume;
+ }catch{}
+ function display(){
+  const on=enabled&&!failed;
+  button.setAttribute('aria-pressed',on);
+  button.innerHTML=icon(on?'music':'muted')+'Music';
+  button.title=failed?'Music unavailable':on?'Pause music':'Resume music';
+  button.disabled=slider.disabled=failed;
+  slider.value=volume;
+  slider.setAttribute('aria-valuetext',volume+'%');
+  $('musicLevel').textContent=failed?'—':volume+'%';
+ }
+ function saveSettings(){
+  try{localStorage.setItem(key,JSON.stringify({enabled,volume}))}catch{}
+ }
+ function unavailable(){
+  if(failed)return;
+  failed=true;
+  track.pause();
+  display();
+ }
+ function play(){
+  if(failed||!enabled||!track.paused)return;
+  const current=++request;
+  try{
+   if(!track.hasAttribute('src'))track.src='./bgmusic.mp3';
+   track.play().catch(()=>{if(current===request&&enabled)unavailable()});
+  }catch{unavailable()}
+ }
+ // Avoid starting even briefly if the first action is to turn music off.
+ function firstGesture(e){
+  if(e.type==='pointerdown'&&e.pointerType!=='mouse')return;
+  if(e.type==='keydown'&&['Shift','Control','Alt','Meta','Escape'].includes(e.key))return;
+  for(const type of gestures)document.removeEventListener(type,firstGesture,true);
+  if(!button.contains(e.target)||e.type==='keydown'&&!['Enter',' '].includes(e.key))play();
+ }
+ const gestures=['pointerdown','keydown','click'];
+ for(const type of gestures)document.addEventListener(type,firstGesture,true);
+ track.addEventListener('error',unavailable,{once:true});
+ button.onclick=()=>{
+  enabled=!enabled;
+  if(enabled)play();
+  else{request++;track.pause()}
+  saveSettings();display();
+ };
+ slider.oninput=()=>{
+  volume=Number(slider.value);
+  track.volume=volume/100;
+  saveSettings();display();
+ };
+ track.volume=volume/100;
+ display();
+}
+setupMusic();
+
+// Board
+const dialog=$('modal');
+let busy=false;
+const art=c=>'<img draggable="false" src="'+c.image+'" alt="'+c.rank+' of '+c.suit+'">';
+const mini=c=>'<button class="mini" data-inspect="'+c.id+'" title="'+c.rank+' of '+c.suit+'">'+art(c)+'</button>';
+function render(old=[]){
+ const g=game;
+ $('hp').textContent=g.hp;$('fill').style.width=g.hp*5+'%';
+ $('room').textContent='Room '+g.number;
+ const finished=g.number-1+Number(g.over&&g.hp>0);
+ const progress=$('progress');
+ const history=new Set(g.history);
+ const rooms=Array.from({length:finished},(_,i)=>history.has('Avoided Room '+(i+1)+'.')?'skipped':'completed');
+ progress.innerHTML=rooms.map((outcome,i)=>'<span title="Room '+(i+1)+' '+outcome+'"><i class="'+(outcome==='completed'?'done':'')+'"></i></span>').join('');
+ progress.title=(finished-g.avoided)+' completed · '+g.avoided+' skipped';
+ progress.setAttribute('role','img');
+ progress.setAttribute('aria-label',rooms.map((outcome,i)=>'Room '+(i+1)+' '+outcome).join(', ')||'No rooms finished yet');
+ $('left').textContent=g.deck.length;$('count').textContent=g.discard.length;
+ $('deck').className=g.deck.length?'':'empty';
+ $('discard').className=g.discard.length?'':'empty';
+ $('reason').textContent=g.over?'':avoidReason();
+ $('avoid').innerHTML=icon('exit')+(g.over?'View Results':'Avoid Room');
+ $('avoid').disabled=!g.over&&!!avoidReason();
+ $('cards').innerHTML=g.room.map(c=>'<div><button class="art" data-id="'+c.id+'" aria-label="'+c.type+' '+c.value+', '+c.rank+' of '+c.suit+'" '+(g.over?'disabled':'')+'>'+art(c)+'</button><div class="tag '+colors[c.type]+'">'+icon(c.type)+c.type+' <b>'+c.value+'</b></div></div>').join('')+
+ '<div class="slot" aria-hidden="true"><i></i></div>'.repeat(4-g.room.length);
+ $('gear').innerHTML=(g.weapon?mini(g.weapon):'<div class="vacant">'+icon('weapon')+'Unarmed</div>')+
+ '<div id="details">Damage<b>'+(g.weapon?.value??'—')+'</b>Max target<b>'+(g.weapon?(limit()??'Any'):'—')+'</b></div>';
+ $('kills').textContent=g.slain.length;
+ $('stack').innerHTML=g.slain.length?g.slain.map(mini).join(''):'<p>'+icon('monster')+'No monsters slain'+(g.weapon?'<br>with this weapon':'')+'</p>';
+ $('stack').scrollLeft=$('stack').scrollWidth;
+ $('log').replaceChildren(...g.history.map(m=>{const p=document.createElement('p');p.textContent=m;return p}));
+ $('log').scrollTop=0;
+ document.querySelectorAll('.art').forEach((el,i)=>{
+  if(!old.includes(el.dataset.id)){
+   audio.play('deal',i*.035);
+   animate(el,[{opacity:0,transform:'translate(-28px,-9px) rotate(-4deg)'},{opacity:1,transform:'none'}],200,i*35);
+  }
+ });
+}
+// Motion and input locking
+function animate(el,frames,duration,delay=0){
+ if(!el.animate||matchMedia('(prefers-reduced-motion: reduce)').matches)return Promise.resolve();
+ return el.animate(frames,{duration,delay,easing:'ease-out',fill:'backwards'}).finished.catch(()=>{});
+}
+async function fly(el,target){
+ const a=el.getBoundingClientRect(),b=target.getBoundingClientRect();
+ const x=b.left-a.left+(b.width-a.width)/2,y=b.top-a.top+(b.height-a.height)/2;
+ el.style.zIndex=5;
+ await animate(el,[{transform:'none'},{transform:'translate('+x+'px,'+y+'px) scale('+b.width/a.width+')',opacity:.25}],215);
+}
+async function commit(id,action){
+ if(busy||game.over)return;
+ const old=game.room.map(c=>c.id),hp=game.hp;
+ const roomBefore=game.number,usedBefore=game.used,discardBefore=game.discard.length;
+ if(!(action==='avoid'?avoid():resolveCard(id,action))){audio.play('invalid');return}
+ if(action==='weapon')audio.play('equip');
+ else if(action==='potion'){if(!usedBefore)audio.play('drink')}
+ else audio.play(action);
+ busy=true;document.body.classList.add('busy');
+ if(dialog.open)dialog.close();
+ save();
+ try{
+  const moves=[];
+  if(action==='weapon')document.querySelectorAll('.mini').forEach(el=>moves.push(fly(el,$('discard'))));
+  const target=action==='avoid'?$('deck'):action==='armed'?$('stack'):action==='weapon'?$('gear').firstElementChild:$('discard');
+  for(const el of document.querySelectorAll('.art')){
+   if(!id||id===el.dataset.id)moves.push(fly(el,target));
+  }
+  await Promise.all(moves);
+ }finally{
+  if(game.discard.length>discardBefore)audio.play('discard');
+  if(game.hp<hp)audio.play('damage');
+  else if(action==='armed')audio.play('block');
+  if(game.number!==roomBefore)audio.play('room');
+  if(game.over)audio.play(game.hp?'victory':'defeat',.12);
+  render(old);
+  if(game.hp!==hp)animate($('fill'),[{background:game.hp>hp?'#81c797':'#ff7264'},{}],420);
+  busy=false;document.body.classList.remove('busy');
+  if(game.over)result();
+ }
+}
+// Dialogs
+function show(html,mode=''){
+ if(busy)return;
+ dialog.className=mode;
+ dialog.innerHTML=(mode==='zoom'?'':'<button class="close" aria-label="Close" data-close>×</button>')+html;
+ dialog.showModal();dialog.scrollTop=0;
+}
+function preview(c){
+ if(busy||game.over||!game.room.includes(c))return;
+ const value=c.value;
+ let body='';
+ if(c.type==='monster'){
+  const option=(action,label,loss)=>'<button class="choice" data-act="'+action+'">'+label+'<small class="'+(loss?'red':'green')+'">Receive '+loss+' damage'+(loss>=game.hp?' · Fatal':'')+'</small></button>';
+  body=option('bare','Fight Barehanded',value)+(armed(c)?option('armed','Use Equipped Weapon',damage(c,true)):
+  '<button class="choice" disabled>Weapon unavailable<small>'+(game.weapon?'Only monsters worth '+limit()+' or less.':'No weapon equipped.')+'</small></button>');
+ }else if(c.type==='weapon'){
+  body='<p>Deal '+value+' damage. The first target can be any value.'+(game.weapon?' Replaces your '+game.weapon.value+' damage weapon and discards it with all its slain monsters.':'')+'</p><button class="primary" data-act="weapon">Equip Weapon</button>';
+ }else{
+  body='<p>'+(game.used?'Potion already used. Discard for 0 health.':'Restore '+heal(c)+' health. Uses your potion for this room.')+'</p><button class="primary" data-act="potion">'+(game.used?'Discard':'Drink')+' Potion</button>';
+ }
+ show('<div class="center" data-card="'+c.id+'"><div class="preview">'+art(c)+'</div><h2>'+c.type[0].toUpperCase()+c.type.slice(1)+' · '+value+'</h2>'+body+'<div><button class="control" data-close>Cancel</button></div></div>');
+}
+function result(){
+ const left=remaining().length;
+ const rows=[['Remaining health',game.hp],['Monsters defeated',26-left],['Monsters remaining',left],['Rooms faced',game.faced],['Rooms avoided',game.avoided]];
+ show('<div class="center"><h2>'+(game.hp?'Dungeon Conquered':'You Have Fallen')+'</h2><div class="label" style="justify-content:center">Final score</div><div class="score">'+game.score+'</div><div class="stats">'+rows.map(([k,v])=>'<div class="summary">'+k+'<b>'+v+'</b></div>').join('')+'</div><p>Best score '+stats.best+' · '+stats.wins+' victories in '+stats.played+' completed games</p><button class="primary" data-new>Play Again</button></div>');
+}
+function restart(){
+ dialog.close();start();save();audio.play('shuffle');audio.play('room');render();
+}
+function zoom(src){show('<img src="'+src+'" alt="Enlarged card">','zoom')}
+document.querySelectorAll('[data-icon]').forEach(el=>el.insertAdjacentHTML('afterbegin',icon(el.dataset.icon)));
+document.addEventListener('click',e=>{
+ if(e.detail>1){e.stopPropagation();e.preventDefault()}
+},true);
+document.addEventListener('pointerover',e=>{
+ if(busy||e.pointerType==='touch')return;
+ const card=e.target.closest('.art:enabled,.mini,#reference');
+ if(card&&!card.contains(e.relatedTarget))audio.play('hover');
+});
+document.addEventListener('pointerdown',e=>{
+ if(!busy&&e.target.closest('#avoid:disabled,.choice:disabled'))audio.play('invalid');
+},true);
+$('cards').onclick=e=>{
+ const el=e.target.closest('[data-id]');
+ if(el&&!busy&&!game.over){audio.play('select');el.classList.add('selected');preview(catalog.get(el.dataset.id))}
+};
+document.querySelector('.lower').onclick=e=>{
+ const el=e.target.closest('[data-inspect]');
+ if(el)zoom(catalog.get(el.dataset.inspect).image);
+};
+$('reference').onclick=()=>zoom('Scoundrel-Reference-Card.png');
+$('rules').onclick=()=>show($('guide').innerHTML);
+$('avoid').onclick=()=>game.over?result():commit(null,'avoid');
+$('reset').onclick=()=>{
+ if(busy)return;
+ if(game.over)return restart();
+ show('<h2>Start a new game?</h2><p>Your current run will be lost. Shuffle a fresh Dungeon?</p><button class="control" data-close>Cancel</button><button class="primary" data-new>New Game</button>');
+};
+dialog.onclose=()=>document.querySelector('.selected')?.classList.remove('selected');
+dialog.onclick=e=>{
+ const b=e.target.closest('button');
+ if(b?.hasAttribute('data-new'))return restart();
+ if(b?.dataset.act)return commit(dialog.querySelector('[data-card]').dataset.card,b.dataset.act);
+ if(b?.hasAttribute('data-close'))return dialog.close();
+ if(e.target===dialog){
+  const r=dialog.getBoundingClientRect();
+  if(e.clientX<r.left||e.clientX>r.right||e.clientY<r.top||e.clientY>r.bottom)dialog.close();
+ }
+};
+$('full').disabled=!document.fullscreenEnabled;
+$('full').onclick=async()=>{
+ try{if(document.fullscreenElement)await document.exitFullscreen();else await document.documentElement.requestFullscreen()}
+ catch{show('<h2>Fullscreen unavailable</h2>Continue playing in this window.')}
+};
+document.onfullscreenchange=()=>{
+ const name=document.fullscreenElement?'Exit Fullscreen':'Fullscreen';
+ $('full').innerHTML=icon('full')+name;$('full').title=name;$('full').setAttribute('aria-label',name);
+};
+if(!load()){start();save()}
+render();
+if(game.over)result();
+</script>
+</html>
