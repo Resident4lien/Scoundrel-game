@@ -539,6 +539,28 @@ dialog:not(.zoom){background:linear-gradient(#130c07a6,#110d0ad9) padding-box,va
  #health{left:.7%}
 }
 
+/* Keep the Rules frame and heading outside the scrollable instructions. */
+dialog.rules-dialog[open]{
+ display:grid;
+ grid-template-rows:auto minmax(0,1fr);
+ overflow:clip;
+}
+.rules-dialog h2{padding-right:2.5rem}
+.rules-dialog .close{top:2.1rem;right:2.2rem}
+.rules-dialog .instructions{
+ min-height:0;
+ overflow-y:auto;
+ overscroll-behavior:contain;
+ padding:0 1rem .6rem .1rem;
+ margin-right:-.5rem;
+ scrollbar-width:thin;
+ scrollbar-color:#ae8853 #382819;
+}
+.rules-dialog .instructions:focus-visible{outline:1px solid #ae885355;outline-offset:3px}
+.rules-dialog h3:first-child{margin-top:0}
+.rules-dialog ul{margin:0 0 1rem;padding-left:1.35rem;color:#d1cabb}
+.rules-dialog li+li{margin-top:.28rem}
+.rules-dialog li::marker{color:var(--gold)}
 </style>
 <div id="crypt" aria-hidden="true"></div><div id="mist"></div><div id="light"></div><div id="danger"></div><canvas id="air" aria-hidden="true"></canvas>
 <svg width="0" height="0" style="position:absolute;width:0;height:0;pointer-events:none" aria-hidden="true">
@@ -590,19 +612,104 @@ dialog:not(.zoom){background:linear-gradient(#130c07a6,#110d0ad9) padding-box,va
 </main>
 <dialog id="modal" aria-label="Scoundrel"></dialog>
 <template id="guide">
-<h2>How to play</h2>
-<p>Scoundrel · Zach Gage &amp; Kurt Bieg · v1.0, August 15, 2011</p>
-<p><a class="gold" href="https://www.youtube.com/watch?v=zyHcSe38Buw" target="_blank" rel="noopener noreferrer">Card artwork credit on YouTube</a> · Music by Resident4lien</p>
-<h3>Objective</h3>Start with 20 health and survive all 44 cards in the shuffled Dungeon. Select a card to preview your choices. Cancel or press Escape to reconsider.
-<h3>Card types and values</h3>Clubs and spades are monsters. Number cards use their printed values, J = 11, Q = 12, K = 13 and A = 14. Diamonds are weapons and hearts are potions, both from 2 to 10. Red face cards, red aces and jokers are excluded.
-<h3>Rooms</h3>Draw up to four cards. Resolve three in any order, one at a time. The fourth stays face up for the next room. Refill from the top of the Dungeon and reset your potion allowance. In a final room of fewer than four, resolve every card.
-<h3>Avoiding rooms</h3>Before resolving any card in a full room, you may send all four to the bottom in order and draw again. You lose no health. You cannot avoid consecutive rooms or a partial room.
-<h3>Weapons</h3>Resolving a diamond equips it. Discard your old weapon and every monster on it. You cannot set a weapon aside. Its damage stays constant until replaced.
-<h3>Health potions</h3>The first heart each room restores its value up to 20, even if you gain nothing at full health. Further hearts that room give no healing. All resolved hearts count toward the room and are discarded.
-<h3>Combat</h3>Fight barehanded to lose the monster’s full value and discard it without changing your weapon. With a legal weapon, lose the amount above its damage, minimum zero. A 5 against a jack costs 6 health. Against a 3 it costs nothing. Place the monster on the weapon.
-<h3>Weapon restrictions</h3>A fresh weapon can fight anything. Thereafter, each target must be equal to or below the latest monster slain with it. After a queen, you can fight a 6. Then another 6 or a 4 is legal, but a 9 is too high. Replacing the weapon removes the limit.
-<h3>Victory and defeat</h3>At zero health you fall immediately. To win, empty both the Dungeon and the room with health left.
-<h3>Scoring</h3>On defeat, subtract every undefeated monster’s value in the room and Dungeon from zero. On victory, score your health. If you finish at 20 with a potion as your last card, add that potion’s value.
+<h2 id="guideTitle">How to Play</h2>
+<div class="instructions" role="region" aria-labelledby="guideTitle" tabindex="0" autofocus>
+<h3>Objective</h3>
+<p>You enter the dungeon with 20 health. Your goal is to survive all 44 cards and escape the dungeon alive.</p>
+<p>Choose your encounters carefully, equip weapons, defeat monsters, and use health potions to stay alive. Every decision matters.</p>
+<p>Click a card to view your available actions before committing to a decision. Select Cancel or press Escape to return to the room without taking an action.</p>
+<h3>Card Types and Values</h3>
+<p>The dungeon contains three types of cards:</p>
+<ul>
+  <li><strong>Monsters — Clubs and Spades:</strong> Enemies you must defeat. Their card value determines their attack strength.</li>
+  <li><strong>Weapons — Diamonds:</strong> Equipment that reduces the damage you receive during combat.</li>
+  <li><strong>Health Potions — Hearts:</strong> Consumable items that restore lost health.</li>
+</ul>
+<p>Numbered cards use their displayed values. Face cards have the following values:</p>
+<ul>
+  <li>Jack = 11</li>
+  <li>Queen = 12</li>
+  <li>King = 13</li>
+  <li>Ace = 14</li>
+</ul>
+<p>Weapons and health potions range from 2 to 10.</p>
+<p>The dungeon contains 44 cards. Red face cards, red aces, and jokers are excluded automatically.</p>
+<h3>Exploring the Dungeon</h3>
+<p>Each room presents up to four cards.</p>
+<p>To advance, select and resolve three cards in any order. You may defeat monsters, equip weapons, or consume health potions depending on the cards available.</p>
+<p>The remaining card automatically carries over into the next room, where new cards appear alongside it.</p>
+<p>The game handles room progression and replenishes the available cards automatically.</p>
+<p>When you reach the final room and fewer than four cards remain, you must resolve every remaining card to complete the dungeon.</p>
+<p>The Dungeon counter displays how many cards remain to be revealed.</p>
+<h3>Avoiding Rooms</h3>
+<p>If a room looks too dangerous, click the <strong>Avoid Room</strong> button to bypass it without losing health.</p>
+<p>The current room's four cards return to the bottom of the dungeon, and a new room is presented.</p>
+<p>Avoiding a room is subject to the following restrictions:</p>
+<ul>
+  <li>You must avoid the room before interacting with and resolving any of its cards.</li>
+  <li>You cannot avoid two consecutive rooms.</li>
+  <li>You cannot avoid a room containing fewer than four cards.</li>
+</ul>
+<p>The Avoid Room button is automatically disabled whenever these restrictions apply.</p>
+<p>Avoiding a room postpones its encounters. It does not permanently remove them from the dungeon.</p>
+<h3>Equipping Weapons</h3>
+<p>Select a weapon card to equip it.</p>
+<p>Your currently equipped weapon is displayed in the <strong>Equipped Weapon</strong> panel at the bottom of the screen.</p>
+<p>A weapon's damage value determines how much incoming monster damage it can absorb during combat.</p>
+<p>Equipping a new weapon automatically replaces your current weapon and clears its associated defeated monsters.</p>
+<p>You can only equip one weapon at a time. Weapons cannot be stored for later use.</p>
+<p>A weapon's damage value remains constant until it is replaced.</p>
+<h3>Health Potions</h3>
+<p>Select a health potion to restore health equal to its card value.</p>
+<p>Your maximum health is 20. Healing cannot increase your health beyond this limit.</p>
+<p>Only the first health potion used in each room restores health. Additional potions selected within the same room are consumed without providing healing.</p>
+<p>Using a potion while already at full health still uses your healing allowance for that room.</p>
+<p>Every consumed potion counts as one of the three cards required to advance.</p>
+<p>Your ability to receive healing from a potion resets automatically when you enter the next room.</p>
+<h3>Combat</h3>
+<p>Select a monster card to view your available combat options.</p>
+<p>You can fight monsters using your equipped weapon, provided the weapon is eligible, or fight barehanded.</p>
+<p><strong>Barehanded Combat</strong></p>
+<p>Fighting barehanded causes you to lose health equal to the monster's full attack value.</p>
+<p>Your equipped weapon and its current target restriction remain unchanged.</p>
+<p><strong>Weapon Combat</strong></p>
+<p>When fighting with a weapon, its damage value is subtracted from the monster's attack value. Any remaining damage is deducted from your health.</p>
+<p>For example:</p>
+<ul>
+  <li>A weapon with 5 damage against a monster with 11 attack results in 6 health lost.</li>
+  <li>A weapon with 5 damage against a monster with 3 attack results in no health lost.</li>
+</ul>
+<p>Monsters defeated using your weapon appear in the <strong>Monsters Slain</strong> panel.</p>
+<p>Review your available combat options carefully before confirming your action.</p>
+<h3>Weapon Restrictions</h3>
+<p>A newly equipped weapon can be used against any monster, regardless of its attack value.</p>
+<p>After defeating a monster with that weapon, its maximum eligible target becomes equal to the attack value of the most recently defeated monster.</p>
+<p>For example, if you defeat a monster with an attack value of 12:</p>
+<ul>
+  <li>You may subsequently use that weapon against a monster with an attack value of 12 or lower.</li>
+  <li>If you then defeat a monster with an attack value of 6, your maximum eligible target becomes 6.</li>
+  <li>You can no longer use that weapon against a monster with an attack value higher than 6.</li>
+</ul>
+<p>The <strong>Max Target</strong> value in the Equipped Weapon panel displays your weapon's current restriction.</p>
+<p>This restriction does not reduce the weapon's damage value. It only determines which monsters you can attack with it.</p>
+<p>Equipping a new weapon resets the restriction.</p>
+<p>You can always choose to fight barehanded, even when your equipped weapon cannot be used against a particular monster.</p>
+<h3>Victory and Defeat</h3>
+<p><strong>Victory</strong></p>
+<p>Successfully resolve every card in the dungeon while keeping your health above zero to conquer the dungeon.</p>
+<p><strong>Defeat</strong></p>
+<p>If your health reaches zero, your adventure ends immediately.</p>
+<p>The game automatically displays your final results and score when your adventure ends.</p>
+<h3>Scoring</h3>
+<p>Your final score depends on whether you survive the dungeon.</p>
+<p><strong>Victory Score</strong></p>
+<p>Your remaining health becomes your final score.</p>
+<p>If you finish with 20 health and your final resolved card is a health potion, that potion's value is added to your score as a bonus.</p>
+<p><strong>Defeat Score</strong></p>
+<p>The combined attack values of all undefeated monsters remaining in the current room and dungeon are subtracted from zero.</p>
+<p>The fewer monsters remaining when you fall, the better your final score.</p>
+<p>Your results screen displays your final score, personal best, and recorded game statistics.</p>
+</div>
 </template>
 <script>
 "use strict";
@@ -1426,7 +1533,7 @@ document.querySelector('.lower').onclick=e=>{
  if(el)zoom(catalog.get(el.dataset.inspect).image);
 };
 $('reference').onclick=()=>zoom('cards/Scoundrel-Reference-Card.png');
-$('rules').onclick=()=>show($('guide').innerHTML);
+$('rules').onclick=()=>show($('guide').innerHTML,'rules-dialog');
 $('avoid').onclick=()=>game.over?result():commit(null,'avoid');
 $('reset').onclick=()=>{
  if(busy)return;
