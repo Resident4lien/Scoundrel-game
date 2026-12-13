@@ -1,11 +1,13 @@
-# Scoundrel
+# Scoundrel · Solitaire Dungeon
 
 An offline solitaire dungeon crawler for your browser. Face monsters, equip weapons, and decide which card to leave behind in each four-card room. Survive all 44 cards to win.
+
+![Scoundrel v1.2 gameplay in Room 3 with four illustrated monsters, the health orb, equipped weapon, and adventure log](docs/scoundrel-gameplay.png)
 
 ## Play offline
 
 1. Choose **Code → Download ZIP** on GitHub and extract the entire folder.
-2. Open `Scoundrel.html` in a modern browser. Keep the card images and `bgmusic.mp3` beside it.
+2. Open `Scoundrel.html` in a modern browser. Keep the `cards/` and `graphics/` folders and `bgmusic.mp3` beside it.
 3. Select a card to preview its effect before committing. Open **Rules** for the full guide.
 
 No installation, server, or internet connection is needed to play. The game saves progress and audio preferences locally when the browser allows it.
